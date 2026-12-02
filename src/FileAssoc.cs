@@ -34,6 +34,27 @@ namespace Stackshot
         const string AppName = "Stackshot";
 
         [DllImport("shell32.dll")] static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct StockIconInfo
+        {
+            public uint Size;
+            public IntPtr Icon;
+            public int SystemImageIndex, IconIndex;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Path;
+        }
+        [DllImport("shell32.dll")] static extern int SHGetStockIconInfo(int id, uint flags, ref StockIconInfo info);
+
+        // Pictures keep looking like pictures in Explorer even when Stackshot opens them: Windows' own picture
+        // document (SIID_IMAGEFILES, SHGSI_ICONLOCATION). Documents and videos carry Stackshot's icon.
+        static string Icon(AssocKind k)
+        {
+            if (k != Image) return "\"" + Installer.ExePath + "\",0";
+            StockIconInfo info = new StockIconInfo();
+            info.Size = (uint)Marshal.SizeOf(typeof(StockIconInfo));
+            if (SHGetStockIconInfo(72, 0, ref info) == 0 && !string.IsNullOrEmpty(info.Path))
+                return info.Path + "," + info.IconIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return System.IO.Path.Combine(Environment.SystemDirectory, "imageres.dll") + ",-132";
+        }
 
         // Tests point the current user's registry somewhere else.
         internal static RegistryKey HkcuOverride { get; set; }
@@ -78,7 +99,7 @@ namespace Stackshot
                 using (RegistryKey p = Hkcu.CreateSubKey(Classes + k.ProgId))
                 {
                     p.SetValue("", k.Friendly);
-                    using (RegistryKey i = p.CreateSubKey("DefaultIcon")) i.SetValue("", "\"" + exe + "\",0");
+                    using (RegistryKey i = p.CreateSubKey("DefaultIcon")) i.SetValue("", Icon(k));
                     using (RegistryKey o = p.CreateSubKey(@"shell\open"))
                     {
                         o.SetValue("FriendlyAppName", AppName);
@@ -173,6 +194,12 @@ namespace Stackshot
             }
         }
 
+        static bool Matches(string key, string expected)
+        {
+            using (RegistryKey r = Hkcu.OpenSubKey(Classes + key))
+                return r != null && string.Equals(r.GetValue("") as string, expected, StringComparison.OrdinalIgnoreCase);
+        }
+
         // After an update or a move the exe may be somewhere else: refresh what is already registered (only ours).
         public static void Repair()
         {
@@ -182,12 +209,9 @@ namespace Stackshot
                 try
                 {
                     if (!Registered(k)) continue;
-                    // Our ProgID (its name is ours) with another exe's command, or without its capability entry (a
-                    // registration cut halfway): written again in full.
-                    bool same;
-                    using (RegistryKey c = Hkcu.OpenSubKey(Classes + k.ProgId + @"\shell\open\command"))
-                        same = c != null && string.Equals(c.GetValue("") as string, Command, StringComparison.OrdinalIgnoreCase);
-                    if (same && LinksPresent(k)) continue;
+                    // Our ProgID (its name is ours) with another exe's command or icon, or without its capability entry
+                    // (a registration cut halfway): written again in full.
+                    if (Matches(k.ProgId + @"\shell\open\command", Command) && Matches(k.ProgId + @"\DefaultIcon", Icon(k)) && LinksPresent(k)) continue;
                     Enable(k);
                 }
                 catch (Exception ex) { ShotStack.Log("Reparar asociaci\u00F3n: " + ex.Message); }

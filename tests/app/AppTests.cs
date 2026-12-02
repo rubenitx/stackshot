@@ -732,6 +732,29 @@ namespace Stackshot.Tests
                     Eq<object>("Test.Photos", Value(root, choice, "ProgId"), "default kept");
                     Eq<object>("marker", Value(root, choice, "Hash"), "default hash kept");
                 });
+                Test("uninstall", "picture document icon is separate from the app and restored by registration repair", delegate
+                {
+                    const string image = @"Software\Classes\Stackshot.Image";
+                    const string icon = image + @"\DefaultIcon";
+                    const string choice = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.png\UserChoice";
+                    const string caps = @"Software\Stackshot\Capabilities";
+                    using (RegistryKey c = root.CreateSubKey(choice)) { c.SetValue("ProgId", "Stackshot.Image"); c.SetValue("Hash", "unchanged"); }
+                    Check(FileAssoc.Enable(FileAssoc.Image), "image offered to Explorer");
+                    string appIcon = "\"" + Installer.ExePath + "\",0";
+                    string picture = Value(root, icon, "") as string;
+                    Check(!string.IsNullOrEmpty(picture) && picture != appIcon, "image document has its own icon");
+                    Eq<object>(appIcon, Value(root, caps, "ApplicationIcon"), "app retains its icon in Windows");
+                    using (RegistryKey i = root.OpenSubKey(icon, true)) i.SetValue("", appIcon);
+                    FileAssoc.Repair();
+                    Eq<object>(picture, Value(root, icon, ""), "old executable icon migrated");
+                    root.DeleteSubKeyTree(icon);
+                    FileAssoc.Repair();
+                    Eq<object>(picture, Value(root, icon, ""), "missing document icon restored");
+                    Eq<object>(FileAssoc.Command, Value(root, image + @"\shell\open\command", ""), "open command kept");
+                    Eq<object>("Stackshot.Image", Value(root, choice, "ProgId"), "selected image editor kept");
+                    Eq<object>("unchanged", Value(root, choice, "Hash"), "Windows user-choice hash kept");
+                    FileAssoc.Disable(FileAssoc.Image);
+                });
                 Test("uninstall", "files that the running Stackshot opens", delegate
                 {
                     foreach (string p in new string[] { @"C:\v\Cine 2026-10-11 17.03.26.mkv", @"C:\v\A.MKV", @"C:\v\b.mp4", @"C:\v\c.webm", @"C:\v\n.md", @"C:\v\x.xml" })
