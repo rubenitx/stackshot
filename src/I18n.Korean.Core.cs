@@ -9,6 +9,7 @@ namespace Stackshot
         static void RegisterKoreanCore(Dictionary<string, string> map)
         {
             // FileAssoc.cs
+            map["Image file"] = "\uC774\uBBF8\uC9C0 \uD30C\uC77C";
             map["Screenshots, video and GIF, with a video player and a Markdown and XML viewer"] = "\uCEA1\uCC98\uC640 \uB3D9\uC601\uC0C1\u00B7GIF \uB179\uD654, \uB3D9\uC601\uC0C1 \uD50C\uB808\uC774\uC5B4\uC640 \uB9C8\uD06C\uB2E4\uC6B4\u00B7XML \uBDF0\uC5B4";
 
             // LinksWindow.cs

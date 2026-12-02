@@ -1,4 +1,4 @@
-// Stackshot - Per-user file associations for .md, .xml and .mkv (HKCU only; Windows keeps the final choice to the user).
+// Stackshot - Per-user file associations (HKCU only; Windows keeps the final choice to the user).
 // MIT License - https://github.com/rubenitx/stackshot
 using System;
 using System.Diagnostics;
@@ -21,11 +21,12 @@ namespace Stackshot
     // is only ever read. Every key here is ours; nothing of another app is touched. Nothing is written unless asked.
     public static class FileAssoc
     {
+        public static readonly AssocKind Image = new AssocKind("Stackshot.Image", "Archivo de imagen", "Image file", ShotStack.ImageExts);
         public static readonly AssocKind Markdown = new AssocKind("Stackshot.Markdown", "Documento Markdown", "Markdown document", ".md", ".markdown");
         public static readonly AssocKind Xml = new AssocKind("Stackshot.Xml", "Documento XML", "XML document", ".xml");
         // Cine masters: Windows' own player cannot decode them, Stackshot's can.
         public static readonly AssocKind Video = new AssocKind("Stackshot.Video", "V\u00EDdeo MKV", "MKV video", ".mkv");
-        static readonly AssocKind[] All = { Markdown, Xml, Video };
+        static readonly AssocKind[] All = { Markdown, Xml, Video, Image };
 
         const string Classes = @"Software\Classes\";
         const string CapKey = @"Software\Stackshot\Capabilities";
@@ -155,14 +156,19 @@ namespace Stackshot
             try { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { } // SHCNE_ASSOCCHANGED
         }
 
-        // Our Capabilities entry names the ProgID for every extension of the kind (it is ours only when it does).
-        static bool CapabilityHas(AssocKind k)
+        // Both Explorer's Open with list and Windows Default apps need their registration.
+        static bool LinksPresent(AssocKind k)
         {
+            using (RegistryKey apps = Hkcu.OpenSubKey(RegApps))
             using (RegistryKey fa = Hkcu.OpenSubKey(CapKey + @"\FileAssociations"))
             {
-                if (fa == null) return false;
+                if (apps == null || !string.Equals(apps.GetValue(AppName) as string, CapKey, StringComparison.OrdinalIgnoreCase) || fa == null) return false;
                 foreach (string ext in k.Exts)
+                {
                     if (!string.Equals(fa.GetValue(ext) as string, k.ProgId, StringComparison.OrdinalIgnoreCase)) return false;
+                    using (RegistryKey w = Hkcu.OpenSubKey(Classes + ext + @"\OpenWithProgids"))
+                        if (w == null || w.GetValue(k.ProgId) == null) return false;
+                }
                 return true;
             }
         }
@@ -181,7 +187,7 @@ namespace Stackshot
                     bool same;
                     using (RegistryKey c = Hkcu.OpenSubKey(Classes + k.ProgId + @"\shell\open\command"))
                         same = c != null && string.Equals(c.GetValue("") as string, Command, StringComparison.OrdinalIgnoreCase);
-                    if (same && CapabilityHas(k)) continue;
+                    if (same && LinksPresent(k)) continue;
                     Enable(k);
                 }
                 catch (Exception ex) { ShotStack.Log("Reparar asociaci\u00F3n: " + ex.Message); }

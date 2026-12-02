@@ -850,6 +850,9 @@ namespace Stackshot
                               delegate { return settings.ShowIntro; }, delegate(bool v) { settings.ShowIntro = v; }));
             Group(I18n.T("Actualizaciones", "Updates"), UpdateRows());
             Group(I18n.T("Archivos", "Files"),
+                new ToggleRow(I18n.T("Mostrar Stackshot en Abrir con para im\u00E1genes", "Show Stackshot in Open with for images"),
+                              I18n.T("Haz clic derecho en un archivo PNG, JPEG, BMP o TIFF para editarlo. Elige la aplicaci\u00F3n del doble clic en Aplicaciones predeterminadas de Windows.", "Right-click a PNG, JPEG, BMP or TIFF file to edit it. Choose the double-click app in Windows default apps."), "photo", Mac.Blue, Mac.Indigo,
+                              delegate { return FileAssoc.Registered(FileAssoc.Image); }, delegate(bool v) { SetAssoc(FileAssoc.Image, v); }),
                 new ToggleRow(I18n.T("Abrir .md con Stackshot", "Open .md files with Stackshot"), null, "markdown", Mac.Indigo, Mac.Purple,
                               delegate { return FileAssoc.Registered(FileAssoc.Markdown); }, delegate(bool v) { SetAssoc(FileAssoc.Markdown, v); })
                     { SubNow = delegate { return AssocNote(FileAssoc.Markdown, ".md"); } },
@@ -1007,13 +1010,12 @@ namespace Stackshot
             }
         }
 
-        // Registers or removes the association. Windows keeps the final choice to the user, so after registering its
-        // default-apps page opens on Stackshot.
+        // The image switch only adds an Open with candidate. The document and video switches also offer Default apps.
         void SetAssoc(AssocKind k, bool on)
         {
             if (!on) { FileAssoc.Disable(k); return; }
             if (!FileAssoc.Enable(k)) return;
-            if (FileAssoc.IsDefault(k)) return;
+            if (k == FileAssoc.Image || FileAssoc.IsDefault(k)) return;
             string ext = k.Exts[0];
             DocAlert.Ask(this, I18n.Fmt("Stackshot ya aparece entre las aplicaciones que pueden abrir {0}.", "Stackshot now appears among the apps that can open {0}.", ext),
                          I18n.Fmt("Elige Stackshot para {0} en la ventana de Windows que se abre ahora: Windows pide que esa decisi\u00F3n la tomes t\u00FA.", "Choose Stackshot for {0} in the Windows window that opens now: Windows asks you to make that choice yourself.", ext),

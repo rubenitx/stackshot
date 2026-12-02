@@ -145,6 +145,8 @@ Un área, la pantalla entera, una ventana, una página larga, un vídeo, un GIF 
 
 **Flechas, formas, pasos numerados, texto, resaltado y tapado.**
 
+Para editar un PNG, JPEG, BMP o TIFF, arrastra el archivo a la ventana principal, a un editor de imágenes o a la mascota del escritorio. Para abrir imágenes desde el Explorador, activa **Ajustes › General › Archivos › Mostrar Stackshot en Abrir con para imágenes**. En Windows puedes elegir la aplicación predeterminada para cada extensión.
+
 <div align="center">
 <img src="docs/clips/es/editor.webp" alt="Se dibujan un recuadro, una flecha curva, pasos numerados, una etiqueta y un resaltado, y después la captura pasa a un fondo degradado" width="100%">
 </div>

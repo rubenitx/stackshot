@@ -699,6 +699,39 @@ namespace Stackshot.Tests
                     Eq<object>(null, Value(root, @"Software\RegisteredApplications", "Stackshot"), "the last one out takes the registration");
                     Eq<object>("VLC.mkv", Value(root, @"Software\Classes\.mkv", ""), "the extension's default still untouched");
                 });
+                Test("uninstall", "image Open with registration preserves the user's choice", delegate
+                {
+                    string[] exts = { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff" };
+                    const string choice = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.png\UserChoice";
+                    const string caps = @"Software\Stackshot\Capabilities\FileAssociations";
+                    using (RegistryKey c = root.CreateSubKey(choice)) { c.SetValue("ProgId", "Test.Photos"); c.SetValue("Hash", "marker"); }
+                    using (RegistryKey w = root.CreateSubKey(@"Software\Classes\.png\OpenWithProgids")) w.SetValue("Test.Other", "");
+                    Check(FileAssoc.Enable(FileAssoc.Image) && FileAssoc.Enable(FileAssoc.Markdown), "enabled");
+                    Eq<object>(FileAssoc.Command, Value(root, @"Software\Classes\Stackshot.Image\shell\open\command", ""), "bare quoted path opens in the editor");
+                    foreach (string ext in exts)
+                    {
+                        Eq<object>("", Value(root, @"Software\Classes\" + ext + @"\OpenWithProgids", "Stackshot.Image"), "offered for " + ext);
+                        Eq<object>("Stackshot.Image", Value(root, caps, ext), "default apps lists " + ext);
+                    }
+                    Eq<object>(null, Value(root, caps, ".webp"), "unsupported image not registered");
+                    using (RegistryKey fa = root.OpenSubKey(caps, true)) fa.DeleteValue(".tiff");
+                    FileAssoc.Repair();
+                    Eq<object>("Stackshot.Image", Value(root, caps, ".tiff"), "repaired the missing capability");
+                    using (RegistryKey w = root.OpenSubKey(@"Software\Classes\.png\OpenWithProgids", true)) w.DeleteValue("Stackshot.Image");
+                    FileAssoc.Repair();
+                    Eq<object>("", Value(root, @"Software\Classes\.png\OpenWithProgids", "Stackshot.Image"), "repaired the missing Open with entry");
+                    Check(!FileAssoc.IsDefault(FileAssoc.Image), "still using Photos");
+                    FileAssoc.Disable(FileAssoc.Image);
+                    Check(FileAssoc.Registered(FileAssoc.Markdown), "Markdown registration kept");
+                    Check(FileAssoc.Enable(FileAssoc.Image), "re-enabled for uninstall");
+                    Installer.CleanShell();
+                    Check(!FileAssoc.Registered(FileAssoc.Image), "image ProgID removed");
+                    foreach (string ext in exts)
+                        Eq<object>(null, Value(root, @"Software\Classes\" + ext + @"\OpenWithProgids", "Stackshot.Image"), "removed for " + ext);
+                    Eq<object>("", Value(root, @"Software\Classes\.png\OpenWithProgids", "Test.Other"), "other handler kept");
+                    Eq<object>("Test.Photos", Value(root, choice, "ProgId"), "default kept");
+                    Eq<object>("marker", Value(root, choice, "Hash"), "default hash kept");
+                });
                 Test("uninstall", "files that the running Stackshot opens", delegate
                 {
                     foreach (string p in new string[] { @"C:\v\Cine 2026-10-11 17.03.26.mkv", @"C:\v\A.MKV", @"C:\v\b.mp4", @"C:\v\c.webm", @"C:\v\n.md", @"C:\v\x.xml" })

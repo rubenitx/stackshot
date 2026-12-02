@@ -243,6 +243,8 @@ namespace Stackshot
             reg("Closing this window keeps Stackshot running in the tray.", "Al cerrar esta ventana, Stackshot sigue funcionando junto al reloj.", "Das Schlie\u00DFen dieses Fensters l\u00E4sst Stackshot im Infobereich weiterlaufen.");
             reg("Launch animation", "Animaci\u00F3n al abrir", "Startanimation");
             reg("Logo animation when Stackshot launches.", "La bienvenida con el logo cuando abres Stackshot.", "Logo-Animation beim Starten von Stackshot.");
+            reg("Show Stackshot in Open with for images", "Mostrar Stackshot en Abrir con para im\u00E1genes", "Stackshot bei Bildern unter \u201E\u00D6ffnen mit\u201C anzeigen");
+            reg("Right-click a PNG, JPEG, BMP or TIFF file to edit it. Choose the double-click app in Windows default apps.", "Haz clic derecho en un archivo PNG, JPEG, BMP o TIFF para editarlo. Elige la aplicaci\u00F3n del doble clic en Aplicaciones predeterminadas de Windows.", "Zum Bearbeiten mit der rechten Maustaste auf eine PNG-, JPEG-, BMP- oder TIFF-Datei klicken. Die App f\u00FCr den Doppelklick l\u00E4sst sich in den Windows-Standard-Apps ausw\u00E4hlen.");
             reg("Open .md files with Stackshot", "Abrir .md con Stackshot", ".md-Dateien mit Stackshot \u00F6ffnen");
             reg("Open .xml files with Stackshot", "Abrir .xml con Stackshot", ".xml-Dateien mit Stackshot \u00F6ffnen");
             reg("Restore default shortcuts", "Restaurar los atajos de serie", "Standard-Tastenk\u00FCrzel wiederherstellen");

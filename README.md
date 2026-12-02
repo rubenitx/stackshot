@@ -145,6 +145,8 @@ An area, the whole screen, a window, a long page, a video, a GIF or a Markdown d
 
 **Arrows, shapes, numbered steps, text, highlight and redaction.**
 
+To edit an existing PNG, JPEG, BMP or TIFF, drop the file on the main window, an image editor or the desktop mascot. To open images from Explorer, enable **Settings › General › Files › Show Stackshot in Open with for images**. Windows lets you choose the default app for each extension separately.
+
 <div align="center">
 <img src="docs/clips/en/editor.webp" alt="Drawing a rectangle, a curved arrow, numbered steps, a label and a highlight, then placing the capture on a gradient backdrop" width="100%">
 </div>

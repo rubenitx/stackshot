@@ -9,6 +9,7 @@ namespace Stackshot
         static void RegisterGermanApp(Action<string, string, string> reg)
         {
             // FileAssoc
+            reg("Image file", "Archivo de imagen", "Bilddatei");
             reg("Screenshots, video and GIF, with a video player and a Markdown and XML viewer",
                 "Capturas de pantalla, v\u00EDdeo y GIF, con reproductor de v\u00EDdeo y visor de Markdown y XML",
                 "Bildschirmaufnahmen, Video und GIF, mit einem Video-Player und einer Markdown- und XML-Ansicht");

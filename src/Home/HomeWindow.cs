@@ -58,6 +58,10 @@ namespace Stackshot
         {
             this.owner = owner;
             this.settings = settings;
+            AllowDrop = true;
+            PreviewDragEnter += OnImageDrag;
+            PreviewDragOver += OnImageDrag;
+            PreviewDrop += OnImageDrag;
             Title = "Stackshot";
             Width = LW;
             Height = LH;
@@ -100,6 +104,16 @@ namespace Stackshot
             PreviewKeyUp += OnKeyUp;
             PreviewMouseDown += OnMouseBack;
             Build();
+        }
+
+        void OnImageDrag(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
+            e.Handled = true;
+            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false));
+            bool accepted = files != null && (e.AllowedEffects & DragDropEffects.Copy) != 0;
+            if (accepted && e.RoutedEvent == PreviewDropEvent) accepted = ImageDrop.Open(owner, files, null);
+            e.Effects = accepted ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
         void OnLanguageChanged()

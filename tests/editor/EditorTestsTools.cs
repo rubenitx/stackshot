@@ -6,6 +6,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
 using System.Runtime.Serialization;
+using WF = System.Windows.Forms;
 
 namespace Stackshot.Tests
 {
@@ -50,6 +51,34 @@ namespace Stackshot.Tests
 
         static void ToolsSuite()
         {
+            Test("tools", "image-file-drop-lists", delegate
+            {
+                string[] files = { @"C:\images\one.PNG", @"C:\images\two words.tIfF" };
+                Check(ImageDrop.Files(files) == files, "keeps the order and original paths for a multi-file drop");
+                Check(ImageDrop.Files(new string[] { files[0], @"C:\images\other.txt" }) == null, "mixed types");
+                Check(ImageDrop.Files(new string[] { @"C:\images\receipt.png.exe" }) == null, "final extension");
+                Check(ImageDrop.Files(files[0]) == null && ImageDrop.Files(new string[0]) == null, "text and empty drops");
+            });
+            Test("tools", "still-editor-canvas-drop", delegate
+            {
+                string file = Path.Combine(workRoot, "drop sample.png");
+                using (Bitmap image = White(16, 16)) image.Save(file, ImageFormat.Png);
+                using (Editor ed = new Editor(null, file, new Bitmap(file)))
+                {
+                    BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+                    WF.Control canvas = (WF.Control)typeof(Editor).GetField("canvas", hidden).GetValue(ed);
+                    Check(canvas.AllowDrop, "the control covering the editor must accept the drop");
+                    WF.DataObject data = new WF.DataObject(WF.DataFormats.FileDrop, new string[] { file });
+                    WF.DragEventArgs e = new WF.DragEventArgs(data, 0, 0, 0, WF.DragDropEffects.Copy, WF.DragDropEffects.None);
+                    typeof(WF.Control).GetMethod("OnDragEnter", hidden).Invoke(canvas, new object[] { e });
+                    Check(e.Effect == WF.DragDropEffects.Copy, "advertises a copy");
+                    typeof(WF.Control).GetMethod("OnDragDrop", hidden).Invoke(canvas, new object[] { e });
+                    Check(e.Effect == WF.DragDropEffects.Copy && !ed.IsDisposed, "dropping the same file retains its editor");
+                    WF.DragEventArgs move = new WF.DragEventArgs(data, 0, 0, 0, WF.DragDropEffects.Move, WF.DragDropEffects.Move);
+                    typeof(WF.Control).GetMethod("OnDragEnter", hidden).Invoke(canvas, new object[] { move });
+                    Check(move.Effect == WF.DragDropEffects.None, "never promises to move the source file");
+                }
+            });
             Test("tools", "counters-renumbered", delegate
             {
                 List<Shape> list = new List<Shape> { Counter(1), Box(Tool.Rect, 0, 0, 5, 5), Counter(3), Counter(4) };

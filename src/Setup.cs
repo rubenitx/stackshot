@@ -508,7 +508,7 @@ namespace Stackshot
             catch { return false; }
         }
 
-        // Puts back what Stackshot changed in Windows for this user: the .md/.xml/.mkv associations and, if Stackshot took
+        // Puts back what Stackshot changed in Windows for this user: file associations and, if Stackshot took
         // it, the Print Screen key for Snipping Tool. Safe to run when nothing was changed (also `--cleanup-shell`, for the
         // MSI's uninstall). True when Print Screen was given back.
         public static bool CleanShell()
@@ -516,6 +516,7 @@ namespace Stackshot
             FileAssoc.Disable(FileAssoc.Markdown);
             FileAssoc.Disable(FileAssoc.Xml);
             FileAssoc.Disable(FileAssoc.Video);
+            FileAssoc.Disable(FileAssoc.Image);
             bool back = RestorePrintScreen();
             try
             {
