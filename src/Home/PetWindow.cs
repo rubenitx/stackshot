@@ -877,6 +877,31 @@ namespace Stackshot
             dragHinted = false;
         }
 
+        // A dropped file is looked at first: it stops, reads it for a moment, then opens it and hops. Folders are only
+        // noted as quick links, so they need no look.
+        const int LookMs = 1200;
+
+        void LookThenOpen(string[] files)
+        {
+            if (Array.TrueForAll(files, delegate(string f) { return System.IO.Directory.Exists(f); })) { Opened(files); return; }
+            m.Perform(MascotCmd.Read);
+            m.Say(I18n.T("A ver\u2026", "Let me take a look\u2026"), LookMs + 200);
+            Timer look = new Timer { Interval = LookMs };
+            look.Tick += delegate
+            {
+                look.Stop();
+                look.Dispose();
+                if (!IsDisposed) Opened(files);
+            };
+            look.Start();
+        }
+
+        void Opened(string[] files)
+        {
+            string said = owner.OpenDropped(files);
+            if (said != null) { m.Perform(MascotCmd.Jump); m.Say(said, 2600); }
+        }
+
         protected override void OnDragDrop(DragEventArgs e)
         {
             base.OnDragDrop(e);
@@ -887,11 +912,7 @@ namespace Stackshot
                 {
                     string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
                     // Opened once this drop is over (Explorer waits for it to return).
-                    if (files != null) BeginInvoke((Action)delegate
-                    {
-                        string said = owner.OpenDropped(files);
-                        if (said != null) { m.Perform(MascotCmd.Jump); m.Say(said, 2600); }
-                    });
+                    if (files != null) BeginInvoke((Action)delegate { LookThenOpen(files); });
                     return;
                 }
                 string text = (e.Data.GetData(DataFormats.UnicodeText) ?? e.Data.GetData(DataFormats.Text)) as string;
@@ -1371,6 +1392,7 @@ namespace Stackshot
             MascotParts.NightCaps = settings.MascotRhythm;
             if (menuDue > 0 && now >= menuDue) { menuDue = 0; clicks = 0; OpenMenu(); }
             if (clicks > 0 && now - lastClick > 400 && menuDue == 0) clicks = 0;
+            bool waiting = false;
             switch (state)
             {
                 case State.Drag:
@@ -1437,6 +1459,8 @@ namespace Stackshot
                 case State.Walk:
                 {
                     if ((menu != null || menuDue > 0) && !leaving) { Halt(); break; }
+                    // The mouse over it: it waits where it is (a click or a drop should not chase it), and walks on after.
+                    if (!leaving && new RectangleF((float)bx, (float)by, D, D).Contains(mouse)) { waiting = true; break; }
                     // At most a 30 fps frame's worth: after a hiccup it carries on from where it was instead of leaping ahead.
                     double step = (leaving ? 160 : Math.Abs(targetX - bx) > 600 * s ? 150 : 75) * s * Math.Min(dt, 1 / 30.0);
                     if (Math.Abs(targetX - bx) <= step)
@@ -1471,10 +1495,10 @@ namespace Stackshot
                     break;
             }
             // Leans (and stretches a little) toward where it is going, held by the mouse or in the air after a toss.
-            double lean = state == State.Walk ? dir * 0.8 : state == State.Drag ? dragVx / (650 * s) : state == State.Fall && thrown ? vx / (1100 * s) : 0;
+            double lean = state == State.Walk && !waiting ? dir * 0.8 : state == State.Drag ? dragVx / (650 * s) : state == State.Fall && thrown ? vx / (1100 * s) : 0;
             double pull = state == State.Drag ? Math.Sqrt(dragVx * dragVx + dragVy * dragVy) / (2000 * s) : state == State.Fall ? Math.Abs(vy) / (Terminal * s) * 0.6 : 0;
             m.Facing = Math.Max(-1.5, Math.Min(1.5, lean));
-            m.Walking = state == State.Walk;
+            m.Walking = state == State.Walk && !waiting;
             m.Airborne = state == State.Drag || state == State.Fall;
             dragPull += (Math.Min(1, pull) - dragPull) * (1 - Math.Exp(-dt / 0.08));
             m.Pull = dragPull;

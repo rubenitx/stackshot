@@ -58,6 +58,11 @@ namespace Stackshot
         {
             this.owner = owner;
             this.settings = settings;
+            AllowDrop = true;
+            PreviewDragEnter += OnImageDrag;
+            PreviewDragOver += OnImageDrag;
+            PreviewDrop += OnImageDrag;
+            PreviewDragLeave += OnImageDragLeave;
             Title = "Stackshot";
             Width = LW;
             Height = LH;
@@ -100,6 +105,78 @@ namespace Stackshot
             PreviewKeyUp += OnKeyUp;
             PreviewMouseDown += OnMouseBack;
             Build();
+        }
+
+        void OnImageDrag(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
+            e.Handled = true;
+            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false), true);
+            bool accepted = files != null && (e.AllowedEffects & DragDropEffects.Copy) != 0;
+            // A GIF or a WebP opens where the mascot opens it (the player or its Windows app), not in the editor.
+            bool editor = accepted && Array.TrueForAll(files, ImageDrop.Editable);
+            if (e.RoutedEvent == PreviewDropEvent)
+            {
+                DropHint(false, false);
+                if (accepted) accepted = ImageDrop.Open(owner, files, null);
+                if (accepted)
+                {
+                    mascot.Perform(MascotCmd.Jump);
+                    mascot.Say(editor ? I18n.T("\u00A1Al editor!", "To the editor!") : I18n.T("\u00A1Te lo abro!", "Opening it for you!"), 2200);
+                }
+            }
+            else DropHint(accepted, editor);
+            e.Effects = accepted ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        // While images are dragged over the window: tinted, with a card that says what a drop does, and Pixel reading.
+        // WPF raises DragLeave when the cursor moves from one element to the next as well, so the hint goes only when
+        // no DragEnter or DragOver follows shortly (DragOver keeps coming while the cursor is over the window).
+        Border dropHint;
+        DispatcherTimer dropHintOff;
+
+        void OnImageDragLeave(object sender, DragEventArgs e)
+        {
+            if (dropHint == null) return;
+            if (dropHintOff == null)
+            {
+                dropHintOff = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                dropHintOff.Tick += delegate { dropHintOff.Stop(); DropHint(false, false); };
+            }
+            dropHintOff.Stop();
+            dropHintOff.Start();
+        }
+
+        void DropHint(bool on, bool editor)
+        {
+            if (dropHintOff != null) dropHintOff.Stop();
+            if (!on)
+            {
+                if (dropHint != null) { Root.Children.Remove(dropHint); dropHint = null; }
+                return;
+            }
+            if (dropHint != null) return;
+            Palette p = Ds.Brushes;
+            StackPanel text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = I18n.T("Su\u00E9ltala aqu\u00ED", "Drop it here"), FontFamily = Ds.Display, FontWeight = FontWeights.SemiBold,
+                                              FontSize = 20, Foreground = Ds.Brush(p.Label), HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { Text = editor ? I18n.T("La abro en el editor", "I'll open it in the editor") : I18n.T("\u00A1Te lo abro!", "Opening it for you!"), FontFamily = Ds.Text, FontSize = 13.5,
+                                              Foreground = Ds.Brush(p.Label2), Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+            Border card = new Border
+            {
+                Child = text, Padding = new Thickness(34, 22, 34, 22), CornerRadius = new CornerRadius(14),
+                Background = Ds.Brush(p.Window), BorderBrush = Ds.Brush(p.Accent), BorderThickness = new Thickness(2),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+            };
+            dropHint = new Border
+            {
+                Child = card, IsHitTestVisible = false,
+                Background = Ds.Brush(Ds.WithAlpha(p.Accent, 0.14)), BorderBrush = Ds.Brush(p.Accent), BorderThickness = new Thickness(3)
+            };
+            Grid.SetColumnSpan(dropHint, 2);
+            Panel.SetZIndex(dropHint, 150);
+            Root.Children.Add(dropHint);
+            mascot.Perform(MascotCmd.Read);
         }
 
         void OnLanguageChanged()

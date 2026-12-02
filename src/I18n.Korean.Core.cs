@@ -9,6 +9,7 @@ namespace Stackshot
         static void RegisterKoreanCore(Dictionary<string, string> map)
         {
             // FileAssoc.cs
+            map["Image file"] = "\uC774\uBBF8\uC9C0 \uD30C\uC77C";
             map["Screenshots, video and GIF, with a video player and a Markdown and XML viewer"] = "\uCEA1\uCC98\uC640 \uB3D9\uC601\uC0C1\u00B7GIF \uB179\uD654, \uB3D9\uC601\uC0C1 \uD50C\uB808\uC774\uC5B4\uC640 \uB9C8\uD06C\uB2E4\uC6B4\u00B7XML \uBDF0\uC5B4";
 
             // LinksWindow.cs
@@ -211,6 +212,9 @@ namespace Stackshot
             map["I don't know what to do with \u201C{0}\u201D. Drop images, videos, XML or Markdown."] = "\u2018{0}\u2019\uC740(\uB294) \uC5F4 \uC218 \uC5C6\uC5B4\uC694. \uC774\uBBF8\uC9C0, \uB3D9\uC601\uC0C1, XML \uB610\uB294 \uB9C8\uD06C\uB2E4\uC6B4 \uD30C\uC77C\uC744 \uB193\uC544 \uC8FC\uC138\uC694.";
             map["Opening {0} files!"] = "\uD30C\uC77C {0}\uAC1C\uB97C \uC5F4\uAC8C\uC694!";
             map["To the editor!"] = "\uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC5F4\uAC8C\uC694!";
+            map["Let me take a look\u2026"] = "\uC5B4\uB514 \uD55C\uBC88 \uBCFC\uAE4C\uC694\u2026";
+            map["Drop it here"] = "\uC5EC\uAE30\uC5D0 \uB193\uC73C\uC138\uC694";
+            map["I'll open it in the editor"] = "\uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC5F4\uC5B4 \uB4DC\uB9B4\uAC8C\uC694";
             map["Let's watch it!"] = "\uAC19\uC774 \uBCFC\uAE4C\uC694?";
             map["Opening it for you!"] = "\uC5F4\uC5B4 \uB4DC\uB9B4\uAC8C\uC694!";
             map["Watch out: an XML with a fault has arrived. "] = "\uC624\uB958\uAC00 \uC788\uB294 XML\uC774 \uB4E4\uC5B4\uC654\uC5B4\uC694. ";

@@ -9,6 +9,7 @@ namespace Stackshot
         static void RegisterGermanApp(Action<string, string, string> reg)
         {
             // FileAssoc
+            reg("Image file", "Archivo de imagen", "Bilddatei");
             reg("Screenshots, video and GIF, with a video player and a Markdown and XML viewer",
                 "Capturas de pantalla, v\u00EDdeo y GIF, con reproductor de v\u00EDdeo y visor de Markdown y XML",
                 "Bildschirmaufnahmen, Video und GIF, mit einem Video-Player und einer Markdown- und XML-Ansicht");
@@ -96,6 +97,9 @@ namespace Stackshot
             reg("Opening it for you!", "\u00A1Te lo abro!", "Ich \u00F6ffne es dir!");
             reg("Opening {0} files!", "\u00A1Abro {0} archivos!", "Ich \u00F6ffne {0} Dateien!");
             reg("To the editor!", "\u00A1Al editor!", "Ab in den Editor!");
+            reg("Let me take a look\u2026", "A ver\u2026", "Mal sehen\u2026");
+            reg("Drop it here", "Su\u00e9ltala aqu\u00ed", "Hier ablegen");
+            reg("I'll open it in the editor", "La abro en el editor", "Ich \u00f6ffne es im Editor");
             reg("XML with fault", "XML con fallo", "Fehlerhafte XML-Datei");
 
             // QuickWindow: reminders and notes

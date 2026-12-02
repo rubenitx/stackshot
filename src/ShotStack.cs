@@ -25,7 +25,7 @@ namespace Stackshot
         public static ShotStack Running;    // the one this process runs (windows without an owner reach it here)
         const int MaxCards = 20;           // the rest are reachable with the mouse wheel
         const double FollowDelay = 350;    // ms the cursor must stay on another monitor before the stack follows it
-        static readonly string[] ImageExts = { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff" };
+        internal static readonly string[] ImageExts = { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff" };
         static readonly string[] MediaExts = { ".gif", ".mp4", ".webm", ".mkv", ".mov", ".avi" };
         // Every extension the player offers to open (FFmpeg decides in the end: any other one is probed when opened by hand).
         public static readonly string[] VideoExtensions = { ".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".asf", ".flv", ".f4v", ".mpg", ".mpeg",

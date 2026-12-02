@@ -283,6 +283,13 @@ namespace Stackshot
                     c.DragEnter += OnClipDragEnter;
                     c.DragDrop += OnClipDrop;
                 }
+            else if (!IsVideo)
+                foreach (Control c in new Control[] { this, canvas, bar, bgPanel, hint })
+                {
+                    c.AllowDrop = true;
+                    c.DragEnter += OnImageDragEnter;
+                    c.DragDrop += OnImageDrop;
+                }
 
             // Size: fit the capture in 88% of the screen, never narrower than the toolbar (its compact form is the minimum).
             int minW = bar.LayoutItems(), fullW = bar.FullWidth;
@@ -1138,6 +1145,9 @@ namespace Stackshot
             catch (Exception ex) { ShotStack.Log("Fijar (editor): " + ex.Message); Flash(I18n.T("No se pudo fijar la imagen en pantalla.", "Could not pin image to screen."), true); }
         }
 
+        // An editor closes after a successful drag-out. It must not accept its own drag back into Stackshot.
+        internal static bool DraggingImageOut { get; private set; }
+
         // Dragging from the button: the annotated image follows the cursor, centered.
         void StartDragOut()
         {
@@ -1153,9 +1163,11 @@ namespace Stackshot
                     grab = new Point(full.Width / 2, full.Height / 2);
                     ghost = FileDrag.Ghost(full, P(260), P(8), ref grab);
                 }
+                DraggingImageOut = true;
                 r = FileDrag.Run(this, path, ghost, grab);
             }
             catch (Exception ex) { ShotStack.Log("Arrastrar (editor): " + ex.Message); }
+            finally { DraggingImageOut = false; }
             if (r == DragDropEffects.None) return;
             if (owner != null) owner.RemoveByPath(path);
             closeWithoutAsking = true;
@@ -1694,6 +1706,19 @@ namespace Stackshot
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 AddClips(d.FileNames);
             }
+        }
+
+        void OnImageDragEnter(object sender, DragEventArgs e)
+        {
+            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false));
+            e.Effect = files != null ? e.AllowedEffect & DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        void OnImageDrop(object sender, DragEventArgs e)
+        {
+            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false));
+            bool accepted = files != null && (e.AllowedEffect & DragDropEffects.Copy) != 0 && ImageDrop.Open(owner, files, path);
+            e.Effect = accepted ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
         void OnClipDragEnter(object sender, DragEventArgs e)

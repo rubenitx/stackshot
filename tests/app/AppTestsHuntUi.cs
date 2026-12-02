@@ -350,6 +350,65 @@ namespace Stackshot.Tests
             if (got == null) throw new InvalidOperationException("after the lock ended the thumbnail is still missing for this session (failed result is cached by path and write time)");
         }
 
+        // The drag events Explorer sends, raised on the window the way WPF raises them (its constructor is internal).
+        static void RaiseDrag(HomeWindow hw, RoutedEvent ev, string file)
+        {
+            DataObject data = new DataObject(DataFormats.FileDrop, new string[] { file });
+            ConstructorInfo ctor = typeof(DragEventArgs).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null,
+                new Type[] { typeof(IDataObject), typeof(DragDropKeyStates), typeof(DragDropEffects), typeof(DependencyObject), typeof(Point) }, null);
+            DragEventArgs e = (DragEventArgs)ctor.Invoke(new object[] { data, DragDropKeyStates.None, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link, hw, new Point(400, 300) });
+            e.RoutedEvent = ev;
+            hw.RaiseEvent(e);
+        }
+
+        static void Wait(int ms)
+        {
+            DateTime until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until)
+            {
+                DispatcherFrame f = new DispatcherFrame();
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, (Action)delegate { f.Continue = false; });
+                Dispatcher.PushFrame(f);
+                Thread.Sleep(10);
+            }
+        }
+
+        static void HomeDropHint()
+        {
+            HomeWindow hw = Make(1, new Settings());
+            try
+            {
+                string hint = I18n.T("Suéltala aquí", "Drop it here");
+                RaiseDrag(hw, UIElement.PreviewDragEnterEvent, @"C:\no\such\notes.txt");
+                Check(!TextsOf(hw).Contains(hint), "a text file shows the image hint");
+                RaiseDrag(hw, UIElement.PreviewDragEnterEvent, @"C:\no\such\shot.png");
+                Check(TextsOf(hw).Contains(hint), "no hint while an image is over the window");
+                // Moving from one element to the next: a leave followed at once by an enter keeps it.
+                RaiseDrag(hw, UIElement.PreviewDragLeaveEvent, @"C:\no\such\shot.png");
+                RaiseDrag(hw, UIElement.PreviewDragEnterEvent, @"C:\no\such\shot.png");
+                Wait(250);
+                Check(TextsOf(hw).Contains(hint), "the hint went while the image was still over the window");
+                Check(TextsOf(hw).FindAll(delegate(string t) { return t == hint; }).Count == 1, "the hint was added twice");
+                RaiseDrag(hw, UIElement.PreviewDragLeaveEvent, @"C:\no\such\shot.png");
+                Wait(250);
+                Check(!TextsOf(hw).Contains(hint), "the hint stayed after the image left the window");
+                RaiseDrag(hw, UIElement.PreviewDragEnterEvent, @"C:\no\such\shot.png");
+                RaiseDrag(hw, UIElement.PreviewDropEvent, @"C:\no\such\shot.png");
+                Check(!TextsOf(hw).Contains(hint), "the hint stayed after the drop");
+                // A GIF or a WebP is taken too, but goes where the mascot sends it: the card does not promise the editor.
+                string editor = I18n.T("La abro en el editor", "I'll open it in the editor"), other = I18n.T("\u00A1Te lo abro!", "Opening it for you!");
+                foreach (string f in new string[] { @"C:\no\such\loop.gif", @"C:\no\such\photo.WEBP" })
+                {
+                    RaiseDrag(hw, UIElement.PreviewDragEnterEvent, f);
+                    List<string> texts = TextsOf(hw);
+                    Check(texts.Contains(hint) && texts.Contains(other) && !texts.Contains(editor), f + ": no hint, or a hint that promises the editor");
+                    RaiseDrag(hw, UIElement.PreviewDragLeaveEvent, f);
+                    Wait(250);
+                }
+            }
+            finally { hw.Close(); }
+        }
+
         public static void Suite()
         {
             foreach (string id in Pages)
@@ -369,6 +428,7 @@ namespace Stackshot.Tests
             AppTests.Test("hunt-ui", "tray date labels", TrayWhen);
             AppTests.Test("hunt-ui", "home with recents of every kind, all styles", HomeRecentsStyles);
             AppTests.Test("hunt-ui", "home with the save folder missing", HomeRecentsMissingFolder);
+            AppTests.Test("hunt-ui", "home shows a drop hint while images are dragged over it", HomeDropHint);
             AppTests.Test("hunt-thumbs", "thumbnail of a good PNG", ThumbReal);
             AppTests.Test("hunt-thumbs", "thumbnail of a broken PNG gives nothing and does not throw", ThumbBrokenFile);
             AppTests.Test("hunt-thumbs", "thumbnail of a file locked then released", ThumbLockedThenReleased);

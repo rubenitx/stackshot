@@ -1,4 +1,4 @@
-// Stackshot - Per-user file associations for .md, .xml and .mkv (HKCU only; Windows keeps the final choice to the user).
+// Stackshot - Per-user file associations (HKCU only; Windows keeps the final choice to the user).
 // MIT License - https://github.com/rubenitx/stackshot
 using System;
 using System.Diagnostics;
@@ -21,11 +21,12 @@ namespace Stackshot
     // is only ever read. Every key here is ours; nothing of another app is touched. Nothing is written unless asked.
     public static class FileAssoc
     {
+        public static readonly AssocKind Image = new AssocKind("Stackshot.Image", "Archivo de imagen", "Image file", ShotStack.ImageExts);
         public static readonly AssocKind Markdown = new AssocKind("Stackshot.Markdown", "Documento Markdown", "Markdown document", ".md", ".markdown");
         public static readonly AssocKind Xml = new AssocKind("Stackshot.Xml", "Documento XML", "XML document", ".xml");
         // Cine masters: Windows' own player cannot decode them, Stackshot's can.
         public static readonly AssocKind Video = new AssocKind("Stackshot.Video", "V\u00EDdeo MKV", "MKV video", ".mkv");
-        static readonly AssocKind[] All = { Markdown, Xml, Video };
+        static readonly AssocKind[] All = { Markdown, Xml, Video, Image };
 
         const string Classes = @"Software\Classes\";
         const string CapKey = @"Software\Stackshot\Capabilities";
@@ -33,6 +34,27 @@ namespace Stackshot
         const string AppName = "Stackshot";
 
         [DllImport("shell32.dll")] static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct StockIconInfo
+        {
+            public uint Size;
+            public IntPtr Icon;
+            public int SystemImageIndex, IconIndex;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Path;
+        }
+        [DllImport("shell32.dll")] static extern int SHGetStockIconInfo(int id, uint flags, ref StockIconInfo info);
+
+        // Pictures keep looking like pictures in Explorer even when Stackshot opens them: Windows' own picture
+        // document (SIID_IMAGEFILES, SHGSI_ICONLOCATION). Documents and videos carry Stackshot's icon.
+        static string Icon(AssocKind k)
+        {
+            if (k != Image) return "\"" + Installer.ExePath + "\",0";
+            StockIconInfo info = new StockIconInfo();
+            info.Size = (uint)Marshal.SizeOf(typeof(StockIconInfo));
+            if (SHGetStockIconInfo(72, 0, ref info) == 0 && !string.IsNullOrEmpty(info.Path))
+                return info.Path + "," + info.IconIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return System.IO.Path.Combine(Environment.SystemDirectory, "imageres.dll") + ",-132";
+        }
 
         // Tests point the current user's registry somewhere else.
         internal static RegistryKey HkcuOverride { get; set; }
@@ -77,7 +99,7 @@ namespace Stackshot
                 using (RegistryKey p = Hkcu.CreateSubKey(Classes + k.ProgId))
                 {
                     p.SetValue("", k.Friendly);
-                    using (RegistryKey i = p.CreateSubKey("DefaultIcon")) i.SetValue("", "\"" + exe + "\",0");
+                    using (RegistryKey i = p.CreateSubKey("DefaultIcon")) i.SetValue("", Icon(k));
                     using (RegistryKey o = p.CreateSubKey(@"shell\open"))
                     {
                         o.SetValue("FriendlyAppName", AppName);
@@ -155,16 +177,27 @@ namespace Stackshot
             try { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { } // SHCNE_ASSOCCHANGED
         }
 
-        // Our Capabilities entry names the ProgID for every extension of the kind (it is ours only when it does).
-        static bool CapabilityHas(AssocKind k)
+        // Both Explorer's Open with list and Windows Default apps need their registration.
+        static bool LinksPresent(AssocKind k)
         {
+            using (RegistryKey apps = Hkcu.OpenSubKey(RegApps))
             using (RegistryKey fa = Hkcu.OpenSubKey(CapKey + @"\FileAssociations"))
             {
-                if (fa == null) return false;
+                if (apps == null || !string.Equals(apps.GetValue(AppName) as string, CapKey, StringComparison.OrdinalIgnoreCase) || fa == null) return false;
                 foreach (string ext in k.Exts)
+                {
                     if (!string.Equals(fa.GetValue(ext) as string, k.ProgId, StringComparison.OrdinalIgnoreCase)) return false;
+                    using (RegistryKey w = Hkcu.OpenSubKey(Classes + ext + @"\OpenWithProgids"))
+                        if (w == null || w.GetValue(k.ProgId) == null) return false;
+                }
                 return true;
             }
+        }
+
+        static bool Matches(string key, string expected)
+        {
+            using (RegistryKey r = Hkcu.OpenSubKey(Classes + key))
+                return r != null && string.Equals(r.GetValue("") as string, expected, StringComparison.OrdinalIgnoreCase);
         }
 
         // After an update or a move the exe may be somewhere else: refresh what is already registered (only ours).
@@ -176,12 +209,9 @@ namespace Stackshot
                 try
                 {
                     if (!Registered(k)) continue;
-                    // Our ProgID (its name is ours) with another exe's command, or without its capability entry (a
-                    // registration cut halfway): written again in full.
-                    bool same;
-                    using (RegistryKey c = Hkcu.OpenSubKey(Classes + k.ProgId + @"\shell\open\command"))
-                        same = c != null && string.Equals(c.GetValue("") as string, Command, StringComparison.OrdinalIgnoreCase);
-                    if (same && CapabilityHas(k)) continue;
+                    // Our ProgID (its name is ours) with another exe's command or icon, or without its capability entry
+                    // (a registration cut halfway): written again in full.
+                    if (Matches(k.ProgId + @"\shell\open\command", Command) && Matches(k.ProgId + @"\DefaultIcon", Icon(k)) && LinksPresent(k)) continue;
                     Enable(k);
                 }
                 catch (Exception ex) { ShotStack.Log("Reparar asociaci\u00F3n: " + ex.Message); }

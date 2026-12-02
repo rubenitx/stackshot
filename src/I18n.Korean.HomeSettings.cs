@@ -374,6 +374,8 @@ namespace Stackshot
             map["Launch animation"] = "\uC2DC\uC791 \uC560\uB2C8\uBA54\uC774\uC158";
             map["Logo animation when Stackshot launches."] = "Stackshot \uC2DC\uC791 \uC2DC \uB85C\uACE0 \uC560\uB2C8\uBA54\uC774\uC158\uC744 \uD45C\uC2DC\uD569\uB2C8\uB2E4.";
             map["Files"] = "\uD30C\uC77C";
+            map["Show Stackshot in Open with for images"] = "\uC774\uBBF8\uC9C0 \uC5F0\uACB0 \uD504\uB85C\uADF8\uB7A8\uC5D0 Stackshot \uD45C\uC2DC";
+            map["Right-click a PNG, JPEG, BMP or TIFF file to edit it. Choose the double-click app in Windows default apps."] = "PNG, JPEG, BMP, TIFF \uD30C\uC77C\uC744 \uC6B0\uD074\uB9AD\uD574 \uD3B8\uC9D1\uD569\uB2C8\uB2E4. \uB354\uBE14\uD074\uB9AD\uC73C\uB85C \uC5F4 \uC571\uC740 Windows \uAE30\uBCF8 \uC571\uC5D0\uC11C \uC120\uD0DD\uD558\uC138\uC694.";
             map["Open .md files with Stackshot"] = ".md \uD30C\uC77C\uC744 Stackshot\uC73C\uB85C \uC5F4\uAE30";
             map["Open .xml files with Stackshot"] = ".xml \uD30C\uC77C\uC744 Stackshot\uC73C\uB85C \uC5F4\uAE30";
             map["Open .mkv files with Stackshot"] = ".mkv \uD30C\uC77C\uC744 Stackshot\uC73C\uB85C \uC5F4\uAE30";
