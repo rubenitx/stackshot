@@ -43,6 +43,7 @@ namespace Stackshot.Tests
             AppTests.Test(SuiteName, "table: each row's cells stay on one line", Table);
             AppTests.Test(SuiteName, "rotation: text at 5 and at 90 degrees", Rotated);
             AppTests.Test(SuiteName, "rotation: a sideways capture read after turning it back", RotatedTurnBack);
+            AppTests.Test(SuiteName, "rotation: upright Korean is never turned (the word check knows only Latin)", KoreanNotTurned);
             AppTests.Test(SuiteName, "photo: a headline on a dark band over a busy picture", Photo);
             AppTests.Test(SuiteName, "dpi metadata does not change the text; 1 px strips never throw", DpiAndStrips);
             AppTests.Test(SuiteName, "20000 px capture: lines centred on the band edges are read once", TallEdges);
@@ -766,6 +767,28 @@ namespace Stackshot.Tests
                     Console.WriteLine("    turned back: recall " + P(r) + ": " + got.Replace("\n", " | "));
                     Check(r >= 0.8, "turned back: only " + P(r) + " of the words");
                 }
+            }
+        }
+
+        static void KoreanNotTurned()
+        {
+            Windows.Media.Ocr.OcrEngine engine = Windows.Media.Ocr.OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("ko"));
+            if (engine == null) { Console.WriteLine("    no Korean recognizer installed: skipped"); return; }
+            string[] lines = { "화면 캡처와 녹화", "설정을 저장했습니다", "텍스트 복사" };
+            using (Bitmap b = Canvas(640, 200, Color.White))
+            {
+                using (Graphics g = Graphics.FromImage(b))
+                using (Font f = new Font("Malgun Gothic", 14f, GraphicsUnit.Point))
+                {
+                    g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                    for (int k = 0; k < lines.Length; k++) g.DrawString(lines[k], f, Brushes.Black, 20, 20 + k * 50);
+                }
+                object reading = typeof(Stackshot.Ocr).GetMethod("Best", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { engine, b });
+                RotateFlipType turn = (RotateFlipType)reading.GetType().GetField("Turn").GetValue(reading);
+                string text = (string)reading.GetType().GetField("Text").GetValue(reading);
+                Console.WriteLine("    turn " + turn + ": " + Esc(text));
+                Check(turn == RotateFlipType.RotateNoneFlipNone, "upright Korean was read turned " + turn);
+                Check(Recall(lines, text) >= 0.6, "upright Korean: only " + P(Recall(lines, text)) + " of the words");
             }
         }
 
