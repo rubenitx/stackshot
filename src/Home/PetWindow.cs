@@ -1392,6 +1392,7 @@ namespace Stackshot
             MascotParts.NightCaps = settings.MascotRhythm;
             if (menuDue > 0 && now >= menuDue) { menuDue = 0; clicks = 0; OpenMenu(); }
             if (clicks > 0 && now - lastClick > 400 && menuDue == 0) clicks = 0;
+            bool waiting = false;
             switch (state)
             {
                 case State.Drag:
@@ -1458,6 +1459,8 @@ namespace Stackshot
                 case State.Walk:
                 {
                     if ((menu != null || menuDue > 0) && !leaving) { Halt(); break; }
+                    // The mouse over it: it waits where it is (a click or a drop should not chase it), and walks on after.
+                    if (!leaving && new RectangleF((float)bx, (float)by, D, D).Contains(mouse)) { waiting = true; break; }
                     // At most a 30 fps frame's worth: after a hiccup it carries on from where it was instead of leaping ahead.
                     double step = (leaving ? 160 : Math.Abs(targetX - bx) > 600 * s ? 150 : 75) * s * Math.Min(dt, 1 / 30.0);
                     if (Math.Abs(targetX - bx) <= step)
@@ -1492,10 +1495,10 @@ namespace Stackshot
                     break;
             }
             // Leans (and stretches a little) toward where it is going, held by the mouse or in the air after a toss.
-            double lean = state == State.Walk ? dir * 0.8 : state == State.Drag ? dragVx / (650 * s) : state == State.Fall && thrown ? vx / (1100 * s) : 0;
+            double lean = state == State.Walk && !waiting ? dir * 0.8 : state == State.Drag ? dragVx / (650 * s) : state == State.Fall && thrown ? vx / (1100 * s) : 0;
             double pull = state == State.Drag ? Math.Sqrt(dragVx * dragVx + dragVy * dragVy) / (2000 * s) : state == State.Fall ? Math.Abs(vy) / (Terminal * s) * 0.6 : 0;
             m.Facing = Math.Max(-1.5, Math.Min(1.5, lean));
-            m.Walking = state == State.Walk;
+            m.Walking = state == State.Walk && !waiting;
             m.Airborne = state == State.Drag || state == State.Fall;
             dragPull += (Math.Min(1, pull) - dragPull) * (1 - Math.Exp(-dt / 0.08));
             m.Pull = dragPull;
