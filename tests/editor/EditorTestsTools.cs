@@ -11,6 +11,18 @@ namespace Stackshot.Tests
 {
     static partial class EditorTests
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd, int index);
+        // Activation within this thread: works on a desktop that is not the input one (a test run in the background).
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SetActiveWindow(IntPtr hwnd);
+
+        // Runs the message loop (timers, animation frames) for ms milliseconds.
+        static void Pump(int ms)
+        {
+            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < ms) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(5); }
+        }
+
         static Shape Counter(int n)
         {
             Shape s = new Shape();
@@ -59,6 +71,37 @@ namespace Stackshot.Tests
                 List<Shape> mixed = new List<Shape> { Counter(5), Counter(2), Counter(2) };
                 Canvas.Renumber(mixed);
                 Check(mixed[1].Number == 1 && mixed[2].Number == 2 && mixed[0].Number == 3, "order by number: " + mixed[0].Number + "," + mixed[1].Number + "," + mixed[2].Number);
+            });
+            Test("tools", "tooltip-keeps-host-focus-and-hides-with-it", delegate
+            {
+                // Issue #43: the first tooltip took the focus from its host as its handle was created; the host's
+                // Deactivate cancelled it in the middle of Open, which then faded it in again and left it on screen.
+                using (System.Windows.Forms.Form host = new System.Windows.Forms.Form())
+                {
+                    host.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+                    host.Bounds = new Rectangle(100, 100, 400, 200);
+                    bool deactivated = false;
+                    host.Deactivate += delegate { deactivated = true; EdTip.Cancel(); };
+                    host.Show();
+                    SetActiveWindow(host.Handle);
+                    Pump(300);
+                    if (GetActiveWindow() != host.Handle) Skip("the host window could not be activated");
+                    EdTip.Schedule(host, new Rectangle(10, 10, 40, 20), "Spotlight  (S)");
+                    Pump(EdTip.ColdDelay + 400);
+                    FieldInfo oneField = typeof(EdTip).GetField("one", BindingFlags.NonPublic | BindingFlags.Static);
+                    EdTip tip = (EdTip)oneField.GetValue(null);
+                    Check(tip != null, "no tooltip was created");
+                    IntPtr active = GetActiveWindow();
+                    Check(active != tip.Handle, "showing the tooltip took the focus from its host");
+                    // Another window of this desktop (the person at it) can take the focus too: nothing to judge then.
+                    if (deactivated) Skip("another window took the focus during the test");
+                    Check(tip.Visible, "the tooltip did not appear");
+                    Check((GetWindowLong(tip.Handle, -20) & 0x8) != 0, "the tooltip is not topmost");
+                    host.Close();
+                    EdTip.Cancel();
+                    Pump(400);
+                    Check(!tip.Visible, "the tooltip stayed on screen after its host closed");
+                }
             });
             Test("tools", "spotlights-dim-outside-once", delegate
             {

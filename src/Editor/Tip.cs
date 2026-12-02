@@ -30,7 +30,12 @@ namespace Stackshot
         MI.BitmapSource shadow;
         Size shadowFor;
 
-        EdTip() { }
+        EdTip()
+        {
+            // Topmost through WS_EX_TOPMOST and ShowQuiet, as in ToastWindow: the property would make WinForms activate
+            // the tip as its handle is created, and the host's Deactivate would cancel it halfway through Open (#43).
+            TopMost = false;
+        }
 
         protected override bool PerPixel { get { return true; } }
 
