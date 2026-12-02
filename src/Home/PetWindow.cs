@@ -877,6 +877,31 @@ namespace Stackshot
             dragHinted = false;
         }
 
+        // A dropped file is looked at first: it stops, reads it for a moment, then opens it and hops. Folders are only
+        // noted as quick links, so they need no look.
+        const int LookMs = 1200;
+
+        void LookThenOpen(string[] files)
+        {
+            if (Array.TrueForAll(files, delegate(string f) { return System.IO.Directory.Exists(f); })) { Opened(files); return; }
+            m.Perform(MascotCmd.Read);
+            m.Say(I18n.T("A ver…", "Let me take a look…"), LookMs + 200);
+            Timer look = new Timer { Interval = LookMs };
+            look.Tick += delegate
+            {
+                look.Stop();
+                look.Dispose();
+                if (!IsDisposed) Opened(files);
+            };
+            look.Start();
+        }
+
+        void Opened(string[] files)
+        {
+            string said = owner.OpenDropped(files);
+            if (said != null) { m.Perform(MascotCmd.Jump); m.Say(said, 2600); }
+        }
+
         protected override void OnDragDrop(DragEventArgs e)
         {
             base.OnDragDrop(e);
@@ -887,11 +912,7 @@ namespace Stackshot
                 {
                     string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
                     // Opened once this drop is over (Explorer waits for it to return).
-                    if (files != null) BeginInvoke((Action)delegate
-                    {
-                        string said = owner.OpenDropped(files);
-                        if (said != null) { m.Perform(MascotCmd.Jump); m.Say(said, 2600); }
-                    });
+                    if (files != null) BeginInvoke((Action)delegate { LookThenOpen(files); });
                     return;
                 }
                 string text = (e.Data.GetData(DataFormats.UnicodeText) ?? e.Data.GetData(DataFormats.Text)) as string;

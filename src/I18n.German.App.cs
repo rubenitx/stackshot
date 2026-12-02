@@ -97,6 +97,7 @@ namespace Stackshot
             reg("Opening it for you!", "\u00A1Te lo abro!", "Ich \u00F6ffne es dir!");
             reg("Opening {0} files!", "\u00A1Abro {0} archivos!", "Ich \u00F6ffne {0} Dateien!");
             reg("To the editor!", "\u00A1Al editor!", "Ab in den Editor!");
+            reg("Let me take a look\u2026", "A ver\u2026", "Mal sehen\u2026");
             reg("XML with fault", "XML con fallo", "Fehlerhafte XML-Datei");
 
             // QuickWindow: reminders and notes

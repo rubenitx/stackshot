@@ -212,6 +212,7 @@ namespace Stackshot
             map["I don't know what to do with \u201C{0}\u201D. Drop images, videos, XML or Markdown."] = "\u2018{0}\u2019\uC740(\uB294) \uC5F4 \uC218 \uC5C6\uC5B4\uC694. \uC774\uBBF8\uC9C0, \uB3D9\uC601\uC0C1, XML \uB610\uB294 \uB9C8\uD06C\uB2E4\uC6B4 \uD30C\uC77C\uC744 \uB193\uC544 \uC8FC\uC138\uC694.";
             map["Opening {0} files!"] = "\uD30C\uC77C {0}\uAC1C\uB97C \uC5F4\uAC8C\uC694!";
             map["To the editor!"] = "\uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC5F4\uAC8C\uC694!";
+            map["Let me take a look\u2026"] = "\uC5B4\uB514 \uD55C\uBC88 \uBCFC\uAE4C\uC694\u2026";
             map["Let's watch it!"] = "\uAC19\uC774 \uBCFC\uAE4C\uC694?";
             map["Opening it for you!"] = "\uC5F4\uC5B4 \uB4DC\uB9B4\uAC8C\uC694!";
             map["Watch out: an XML with a fault has arrived. "] = "\uC624\uB958\uAC00 \uC788\uB294 XML\uC774 \uB4E4\uC5B4\uC654\uC5B4\uC694. ";
