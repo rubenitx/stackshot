@@ -213,6 +213,8 @@ namespace Stackshot
             map["Opening {0} files!"] = "\uD30C\uC77C {0}\uAC1C\uB97C \uC5F4\uAC8C\uC694!";
             map["To the editor!"] = "\uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC5F4\uAC8C\uC694!";
             map["Let me take a look\u2026"] = "\uC5B4\uB514 \uD55C\uBC88 \uBCFC\uAE4C\uC694\u2026";
+            map["Drop it here"] = "\uC5EC\uAE30\uC5D0 \uB193\uC73C\uC138\uC694";
+            map["I'll open it in the editor"] = "\uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC5F4\uC5B4 \uB4DC\uB9B4\uAC8C\uC694";
             map["Let's watch it!"] = "\uAC19\uC774 \uBCFC\uAE4C\uC694?";
             map["Opening it for you!"] = "\uC5F4\uC5B4 \uB4DC\uB9B4\uAC8C\uC694!";
             map["Watch out: an XML with a fault has arrived. "] = "\uC624\uB958\uAC00 \uC788\uB294 XML\uC774 \uB4E4\uC5B4\uC654\uC5B4\uC694. ";

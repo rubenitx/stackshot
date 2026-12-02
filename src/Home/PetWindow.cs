@@ -885,7 +885,7 @@ namespace Stackshot
         {
             if (Array.TrueForAll(files, delegate(string f) { return System.IO.Directory.Exists(f); })) { Opened(files); return; }
             m.Perform(MascotCmd.Read);
-            m.Say(I18n.T("A ver…", "Let me take a look…"), LookMs + 200);
+            m.Say(I18n.T("A ver\u2026", "Let me take a look\u2026"), LookMs + 200);
             Timer look = new Timer { Interval = LookMs };
             look.Tick += delegate
             {
