@@ -395,6 +395,16 @@ namespace Stackshot.Tests
                 RaiseDrag(hw, UIElement.PreviewDragEnterEvent, @"C:\no\such\shot.png");
                 RaiseDrag(hw, UIElement.PreviewDropEvent, @"C:\no\such\shot.png");
                 Check(!TextsOf(hw).Contains(hint), "the hint stayed after the drop");
+                // A GIF or a WebP is taken too, but goes where the mascot sends it: the card does not promise the editor.
+                string editor = I18n.T("La abro en el editor", "I'll open it in the editor"), other = I18n.T("\u00A1Te lo abro!", "Opening it for you!");
+                foreach (string f in new string[] { @"C:\no\such\loop.gif", @"C:\no\such\photo.WEBP" })
+                {
+                    RaiseDrag(hw, UIElement.PreviewDragEnterEvent, f);
+                    List<string> texts = TextsOf(hw);
+                    Check(texts.Contains(hint) && texts.Contains(other) && !texts.Contains(editor), f + ": no hint, or a hint that promises the editor");
+                    RaiseDrag(hw, UIElement.PreviewDragLeaveEvent, f);
+                    Wait(250);
+                }
             }
             finally { hw.Close(); }
         }

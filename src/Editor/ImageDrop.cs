@@ -9,15 +9,27 @@ namespace Stackshot
 {
     static class ImageDrop
     {
+        // Pictures the editor cannot open but the home window still takes, opened the way the mascot opens them: a GIF in
+        // the player (or its Windows app), a WebP in its Windows app.
+        static readonly string[] Shown = { ".gif", ".webp" };
+
         // Only inspect names while the cursor moves: a drop can come from a slow network share.
-        internal static string[] Files(object data)
+        internal static string[] Files(object data) { return Files(data, false); }
+
+        internal static string[] Files(object data, bool shown)
         {
             string[] files = data as string[];
             if (files == null || files.Length == 0 || Editor.DraggingImageOut) return null;
             foreach (string file in files)
-                if (string.IsNullOrEmpty(file) || !Array.Exists(ShotStack.ImageExts,
-                    delegate(string ext) { return file.EndsWith(ext, StringComparison.OrdinalIgnoreCase); })) return null;
+                if (string.IsNullOrEmpty(file) || !(Editable(file) || (shown && Has(Shown, file)))) return null;
             return files;
+        }
+
+        internal static bool Editable(string file) { return Has(ShotStack.ImageExts, file); }
+
+        static bool Has(string[] exts, string file)
+        {
+            return Array.Exists(exts, delegate(string ext) { return file.EndsWith(ext, StringComparison.OrdinalIgnoreCase); });
         }
 
         internal static bool Open(ShotStack owner, string[] files, string current)
@@ -27,6 +39,11 @@ namespace Stackshot
             {
                 if (!File.Exists(file)) continue;
                 if (string.Equals(current, file, StringComparison.OrdinalIgnoreCase)) { opened = true; continue; }
+                if (!Editable(file))
+                {
+                    if (owner != null) { owner.OpenMedia(file); opened = true; }
+                    continue;
+                }
                 if (owner != null)
                 {
                     if (owner.OpenEditor(file)) opened = true;

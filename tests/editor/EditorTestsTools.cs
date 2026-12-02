@@ -58,6 +58,10 @@ namespace Stackshot.Tests
                 Check(ImageDrop.Files(new string[] { files[0], @"C:\images\other.txt" }) == null, "mixed types");
                 Check(ImageDrop.Files(new string[] { @"C:\images\receipt.png.exe" }) == null, "final extension");
                 Check(ImageDrop.Files(files[0]) == null && ImageDrop.Files(new string[0]) == null, "text and empty drops");
+                string[] shown = { @"C:\images\loop.gif", @"C:\images\photo.webp" };
+                Check(ImageDrop.Files(shown) == null, "the editor takes a GIF or a WebP it cannot edit");
+                Check(ImageDrop.Files(shown, true) == shown, "the home window refuses a GIF or a WebP");
+                Check(ImageDrop.Files(new string[] { @"C:\images\loop.gif", @"C:\images\notes.txt" }, true) == null, "home: mixed with a text file");
             });
             Test("tools", "still-editor-canvas-drop", delegate
             {

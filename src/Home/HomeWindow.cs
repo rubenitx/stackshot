@@ -111,15 +111,21 @@ namespace Stackshot
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
             e.Handled = true;
-            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false));
+            string[] files = ImageDrop.Files(e.Data.GetData(DataFormats.FileDrop, false), true);
             bool accepted = files != null && (e.AllowedEffects & DragDropEffects.Copy) != 0;
+            // A GIF or a WebP opens where the mascot opens it (the player or its Windows app), not in the editor.
+            bool editor = accepted && Array.TrueForAll(files, ImageDrop.Editable);
             if (e.RoutedEvent == PreviewDropEvent)
             {
-                DropHint(false);
+                DropHint(false, false);
                 if (accepted) accepted = ImageDrop.Open(owner, files, null);
-                if (accepted) { mascot.Perform(MascotCmd.Jump); mascot.Say(I18n.T("\u00A1Al editor!", "To the editor!"), 2200); }
+                if (accepted)
+                {
+                    mascot.Perform(MascotCmd.Jump);
+                    mascot.Say(editor ? I18n.T("\u00A1Al editor!", "To the editor!") : I18n.T("\u00A1Te lo abro!", "Opening it for you!"), 2200);
+                }
             }
-            else DropHint(accepted);
+            else DropHint(accepted, editor);
             e.Effects = accepted ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
@@ -135,13 +141,13 @@ namespace Stackshot
             if (dropHintOff == null)
             {
                 dropHintOff = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
-                dropHintOff.Tick += delegate { dropHintOff.Stop(); DropHint(false); };
+                dropHintOff.Tick += delegate { dropHintOff.Stop(); DropHint(false, false); };
             }
             dropHintOff.Stop();
             dropHintOff.Start();
         }
 
-        void DropHint(bool on)
+        void DropHint(bool on, bool editor)
         {
             if (dropHintOff != null) dropHintOff.Stop();
             if (!on)
@@ -154,7 +160,7 @@ namespace Stackshot
             StackPanel text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             text.Children.Add(new TextBlock { Text = I18n.T("Su\u00E9ltala aqu\u00ED", "Drop it here"), FontFamily = Ds.Display, FontWeight = FontWeights.SemiBold,
                                               FontSize = 20, Foreground = Ds.Brush(p.Label), HorizontalAlignment = HorizontalAlignment.Center });
-            text.Children.Add(new TextBlock { Text = I18n.T("La abro en el editor", "I'll open it in the editor"), FontFamily = Ds.Text, FontSize = 13.5,
+            text.Children.Add(new TextBlock { Text = editor ? I18n.T("La abro en el editor", "I'll open it in the editor") : I18n.T("\u00A1Te lo abro!", "Opening it for you!"), FontFamily = Ds.Text, FontSize = 13.5,
                                               Foreground = Ds.Brush(p.Label2), Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
             Border card = new Border
             {
