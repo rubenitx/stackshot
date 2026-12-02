@@ -431,10 +431,11 @@ namespace Stackshot
             // Nothing, or nothing that reads like words: maybe the capture is sideways (a portrait screen, a rotated
             // scan). A quarter turn each way is tried, and the reading that looks most like text wins.
             // A turn wins when it reads like text and gives clearly more of it (a lone "o" from sideways lines is not text).
+            // Plausible only knows Latin words, so with another script (Korean) upright text would look sideways: no turn.
             int chars;
             double best = Plausible(text.Text, out chars);
             bool turned = false;
-            if ((best < 0.5 || chars < 4) && image.Width > 8 && image.Height > 8)
+            if (Latin(engine.RecognizerLanguage) && (best < 0.5 || chars < 4) && image.Width > 8 && image.Height > 8)
             {
                 foreach (RotateFlipType turn in new RotateFlipType[] { RotateFlipType.Rotate90FlipNone, RotateFlipType.Rotate270FlipNone })
                 {
