@@ -336,8 +336,9 @@ namespace Stackshot
         // user's own languages among the Latin-script ones (a French user with en-US and fr-FR reads with fr-FR), then
         // any other Latin-script one, all sorted so the choice never depends on the order Windows lists them in.
         // Redaction stops there: a non-Latin recognizer would read our screens so badly that every capture would go
-        // through unchecked, which is worse than having no OCR at all. Copy text and the history index go on to the
-        // interface language, the user's languages and any recognizer installed, as they always did.
+        // through unchecked, which is worse than having no OCR at all. Copy text and the history index go first to the
+        // user's own language when it is not Latin-script (a Korean user copies Korean text, which a Latin recognizer
+        // cannot read at all), then to the interface language and any recognizer installed, as they always did.
         static Windows.Globalization.Language Search(bool latinOnly)
         {
             List<Windows.Globalization.Language> available = new List<Windows.Globalization.Language>();
@@ -348,6 +349,7 @@ namespace Stackshot
             Windows.Globalization.Language profile = null;
             try { OcrEngine e = OcrEngine.TryCreateFromUserProfileLanguages(); if (e != null) profile = e.RecognizerLanguage; }
             catch (Exception ex) { ShotStack.Log("OCR: " + ex.Message); }
+            if (!latinOnly && profile != null && !Latin(profile)) return profile;
             Windows.Globalization.Language l = First(available, delegate(Windows.Globalization.Language a) { return Latin(a) && a.LanguageTag.StartsWith("es", StringComparison.OrdinalIgnoreCase); });
             if (l != null) return l;
             if (profile != null && Latin(profile)) return profile;
@@ -356,7 +358,6 @@ namespace Stackshot
             if (latinOnly) return null;
             l = First(available, delegate(Windows.Globalization.Language a) { return a.LanguageTag.StartsWith(I18n.Language, StringComparison.OrdinalIgnoreCase); });
             if (l != null) return l;
-            if (profile != null) return profile;
             return available.Count > 0 ? available[0] : null;
         }
 

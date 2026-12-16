@@ -62,6 +62,7 @@ namespace Stackshot.Tests
             AppTests.Test(SuiteName, "speed: 1080p and 4K screenshots, and the copy made on the calling thread", Speed);
             AppTests.Test(SuiteName, "join and describe: blank lines, tabs, CR, long lines, emoji", JoinDescribe);
             AppTests.Test(SuiteName, "engine: which recognizer is used on this PC", EngineLanguage);
+            AppTests.Test(SuiteName, "engine: copy text follows a non-Latin Windows language, redaction stays Latin", ProfileLanguage);
         }
 
         // ---- helpers ----
@@ -1181,6 +1182,25 @@ namespace Stackshot.Tests
             object lang = engine.GetType().GetProperty("RecognizerLanguage").GetValue(engine, null);
             string tag = (string)lang.GetType().GetProperty("LanguageTag").GetValue(lang, null);
             Console.WriteLine("    recognizer language: " + tag);
+        }
+
+        static void ProfileLanguage()
+        {
+            Windows.Media.Ocr.OcrEngine profile = Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages();
+            if (profile == null) { Console.WriteLine("    no recognizer for the Windows languages: skipped"); return; }
+            MethodInfo search = typeof(Stackshot.Ocr).GetMethod("Search", BindingFlags.NonPublic | BindingFlags.Static);
+            MethodInfo latin = typeof(Stackshot.Ocr).GetMethod("Latin", BindingFlags.NonPublic | BindingFlags.Static);
+            Check(search != null && latin != null, "no Search() or Latin()");
+            Windows.Globalization.Language text = (Windows.Globalization.Language)search.Invoke(null, new object[] { false });
+            Windows.Globalization.Language redaction = (Windows.Globalization.Language)search.Invoke(null, new object[] { true });
+            Console.WriteLine("    Windows: " + profile.RecognizerLanguage.LanguageTag + ", copy text: " + (text == null ? "none" : text.LanguageTag)
+                + ", redaction: " + (redaction == null ? "none" : redaction.LanguageTag));
+            if ((bool)latin.Invoke(null, new object[] { profile.RecognizerLanguage }))
+                Check(text != null && (bool)latin.Invoke(null, new object[] { text }), "a Latin-script Windows reads copy text with " + (text == null ? "none" : text.LanguageTag));
+            else
+                Check(text != null && text.LanguageTag == profile.RecognizerLanguage.LanguageTag,
+                    "copy text reads with " + (text == null ? "none" : text.LanguageTag) + ", not the Windows language " + profile.RecognizerLanguage.LanguageTag);
+            Check(redaction == null || (bool)latin.Invoke(null, new object[] { redaction }), "redaction reads with a non-Latin recognizer: " + redaction.LanguageTag);
         }
     }
 }
